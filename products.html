@@ -273,7 +273,7 @@
       <div class="footer-bottom mt-0 pt-0 border-0"><b>Lootify: Secure currency for every realm.</b></div>
     </div>
   </footer>
-  <script src="store.js"></script>
+  <script src="store.js?v=3"></script>
   <script>
     const searchInput = document.querySelector('#catalog-search');
     const categorySelect = document.querySelector('#catalog-category');
@@ -302,9 +302,20 @@
         option.textContent = category;
         categorySelect.append(option);
       });
-      document.querySelectorAll('.game-card').forEach((card, index) => {
-        const product = products[index];
-        if (!product) return;
+      const originalCards = [...document.querySelectorAll('.game-card')];
+      const cardsContainer = originalCards[0].parentElement.parentElement;
+      const extraCardTemplate = originalCards[0].parentElement.cloneNode(true);
+      extraCardTemplate.querySelector('.game-logo-wrap').remove();
+      originalCards.slice(products.length).forEach(card => card.parentElement.remove());
+      products.forEach((product, index) => {
+        let card = originalCards[index];
+        if (!card) {
+          const column = extraCardTemplate.cloneNode(true);
+          cardsContainer.append(column);
+          card = column.querySelector('.game-card');
+          card.querySelector('.game-code').textContent = product.category;
+          card.querySelector('.badge-custom').textContent = product.category;
+        }
         const game = card.querySelector('h3');
         const name = card.querySelector('.currency-name');
         const price = card.querySelector('.currency-price');
@@ -319,7 +330,7 @@
         button.textContent = 'Add to Cart';
         button.addEventListener('click', async () => {
           try {
-            await storeRequest('/cart', { method: 'POST', body: JSON.stringify({ productId: product.id, quantity: 1 }) });
+            await addCartItem(product.id, 1);
             showStoreMessage(`${product.name} added to cart.`);
           } catch (error) {
             showStoreMessage('Could not reach the store API. Start the backend and try again.', true);

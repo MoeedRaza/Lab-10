@@ -35,7 +35,7 @@
   </header>
   <main class="section-block">
     <div class="container">
-      <form id="checkout-form">
+      <form id="checkout-form" method="post">
         <div class="row g-4">
           <div class="col-lg-8">
             <div class="checkout-card">
@@ -75,7 +75,7 @@
               <div id="checkout-items"></div>
               <div class="summary-row"><span>Service fee</span><strong id="checkout-fee">PKR 0</strong></div>
               <div class="summary-row summary-total"><span>Total</span><strong id="checkout-total">PKR 0</strong></div><button
-                class="btn btn-accent w-100 mt-3">Submit Order</button><a href="cart.html"
+                class="btn btn-accent w-100 mt-3" type="submit" disabled>Submit Order</button><a href="cart.html"
                 class="btn btn-darkline w-100 mt-2">Edit Cart</a>
             </div>
           </div>
@@ -83,32 +83,47 @@
       </form>
     </div>
   </main>
-  <script src="store.js"></script>
+  <script src="store.js?v=3"></script>
   <script>
-    storeRequest('/cart').then((items) => {
-      const summary = document.querySelector('#checkout-items');
-      if (!items.length) {
-        summary.innerHTML = '<div class="summary-row"><span>Your cart is empty</span><strong>PKR 0</strong></div>';
-        return;
-      }
-      summary.innerHTML = items.map((item) => `<div class="summary-row"><span>${item.name} × ${item.quantity}</span><strong>PKR ${item.total.toLocaleString()}</strong></div>`).join('');
-      const subtotal = items.reduce((sum, item) => sum + item.total, 0);
-      document.querySelector('#checkout-items').insertAdjacentHTML('beforeend', `<div class="summary-row"><span>Subtotal</span><strong>PKR ${subtotal.toLocaleString()}</strong></div>`);
-      document.querySelector('#checkout-fee').textContent = 'PKR 100';
-      document.querySelector('#checkout-total').textContent = `PKR ${(subtotal + 100).toLocaleString()}`;
-    }).catch(() => showStoreMessage('Start the backend to load your order summary.', true));
+    const checkoutForm = document.querySelector('#checkout-form');
+    const submitOrder = checkoutForm.querySelector('button[type="submit"]');
 
-    document.querySelector('#checkout-form').addEventListener('submit', async (event) => {
+    function summaryRow(label, amount) {
+      const row = document.createElement('div');
+      row.className = 'summary-row';
+      const description = document.createElement('span');
+      description.textContent = label;
+      const price = document.createElement('strong');
+      price.textContent = formatPrice(amount);
+      row.append(description, price);
+      return row;
+    }
+
+    function renderOrderSummary(items) {
+      const summary = document.querySelector('#checkout-items');
+      const fee = document.querySelector('#checkout-fee');
+      const total = document.querySelector('#checkout-total');
+      const subtotal = items.reduce((sum, item) => sum + item.total, 0);
+      const rows = items.map(item => summaryRow(`${item.name} × ${item.quantity}`, item.total));
+      rows.push(items.length ? summaryRow('Subtotal', subtotal) : summaryRow('Your cart is empty', 0));
+      summary.replaceChildren(...rows);
+      const serviceFee = items.length ? 100 : 0;
+      fee.textContent = formatPrice(serviceFee);
+      total.textContent = formatPrice(subtotal + serviceFee);
+      submitOrder.disabled = !items.length;
+    }
+
+    storeRequest('/cart').then(renderOrderSummary)
+      .catch(() => showStoreMessage('Start the backend to load your order summary.', true));
+
+    checkoutForm.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const fields = event.currentTarget.querySelectorAll('input, select');
+      if (submitOrder.disabled) return;
+      submitOrder.disabled = true;
+      const fields = checkoutForm.querySelectorAll('input, select');
+      let order;
       try {
-        const items = await storeRequest('/cart');
-        if (!items.length) {
-          showStoreMessage('Your cart is empty. Add a product before submitting an order.', true);
-          return;
-        }
-        const subtotal = items.reduce((sum, item) => sum + item.total, 0);
-        const order = await storeRequest('/orders', {
+        order = await storeRequest('/orders', {
           method: 'POST',
           body: JSON.stringify({
             customer: {
@@ -120,17 +135,16 @@
               region: fields[5].value,
               gameAccountId: fields[6].value,
             },
-            items,
-            subtotal,
-            serviceFee: 100,
-            total: subtotal + 100,
           }),
         });
-        showStoreMessage(`Order #${order.id} submitted successfully.`);
-        event.currentTarget.reset();
       } catch (error) {
-        showStoreMessage('Could not submit the order. Check that the backend is running and your cart has items.', true);
+        showStoreMessage(error.status ? error.message : 'Could not submit the order. Check Orders before trying again.', true);
+        submitOrder.disabled = false;
+        return;
       }
+      checkoutForm.reset();
+      renderOrderSummary([]);
+      showStoreMessage(`Order #${order.orderNumber} submitted successfully.`);
     });
   </script>
 </body>

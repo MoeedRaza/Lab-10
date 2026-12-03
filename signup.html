@@ -32,22 +32,28 @@
                 <div class="section-label mb-2">CREATE ACCOUNT</div>
                 <h1>Join Lootify.</h1>
                 <p class="auth-note mb-4">Create your marketplace account.</p>
-                <form action="index.html">
-                    <div class="mb-3"><label class="form-label">Email address</label><input type="email"
+                <form method="post" data-account-form="signup">
+                    <div class="mb-3"><label class="form-label" for="signup-email">Email address</label><input
+                            id="signup-email" name="email" autocomplete="email" type="email" maxlength="254"
                             class="form-control" placeholder="player@example.com" required></div>
-                    <div class="mb-3"><label class="form-label">Username</label><input class="form-control"
-                            placeholder="Choose a username" required></div>
-                    <div class="mb-3"><label class="form-label">Password</label><input type="password"
-                            class="form-control" placeholder="Create a password" required></div>
-                    <div class="mb-4"><label class="form-label">Confirm password</label><input type="password"
-                            class="form-control" placeholder="Repeat your password" required></div>
-                    <button class="btn btn-accent w-100">Create Account</button>
+                    <div class="mb-3"><label class="form-label" for="signup-username">Username</label><input
+                            id="signup-username" name="username" autocomplete="username" class="form-control"
+                            placeholder="Choose a username" minlength="3" maxlength="32" required></div>
+                    <div class="mb-3"><label class="form-label" for="signup-password">Password</label><input
+                            id="signup-password" name="password" autocomplete="new-password" type="password"
+                            class="form-control" placeholder="At least 12 characters" minlength="12" maxlength="128" required></div>
+                    <div class="mb-4"><label class="form-label" for="signup-confirm">Confirm password</label><input
+                            id="signup-confirm" name="confirmPassword" autocomplete="new-password" type="password"
+                            class="form-control" placeholder="Repeat your password" maxlength="128" required></div>
+                    <div class="text-danger mb-2" role="alert">If the form stays disabled, reload this page with JavaScript enabled.</div>
+                    <button class="btn btn-accent w-100" type="submit" disabled>Create Account</button>
                 </form>
                 <div class="text-center mt-4 auth-note">Already registered? <a class="auth-link"
                         href="login.html">Login</a></div>
             </div>
         </div>
     </main>
+    <script src="store.js?v=3"></script>
 </body>
 
 </html>
