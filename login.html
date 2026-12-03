@@ -32,18 +32,22 @@
         <div class="section-label mb-2">PLAYER ACCOUNT</div>
         <h1>Welcome back.</h1>
         <p class="auth-note mb-4">Login to continue to Lootify.</p>
-        <form action="index.html">
-          <div class="mb-3"><label class="form-label">Username</label><input class="form-control"
-              placeholder="Enter your username" required></div>
-          <div class="mb-4"><label class="form-label">Password</label><input type="password" class="form-control"
-              placeholder="Enter your password" required></div>
-          <button class="btn btn-accent w-100">Login</button>
+        <form method="post" data-account-form="login">
+          <div class="mb-3"><label class="form-label" for="login-username">Username</label><input
+              id="login-username" name="username" autocomplete="username" class="form-control"
+              placeholder="Enter your username" maxlength="32" required></div>
+          <div class="mb-4"><label class="form-label" for="login-password">Password</label><input
+              id="login-password" name="password" autocomplete="current-password" type="password" class="form-control"
+              placeholder="Enter your password" maxlength="128" required></div>
+          <div class="text-danger mb-2" role="alert">If the form stays disabled, reload this page with JavaScript enabled.</div>
+          <button class="btn btn-accent w-100" type="submit" disabled>Login</button>
         </form>
         <div class="text-center mt-4 auth-note">New to Lootify? <a class="auth-link" href="signup.html">Create an
             account</a></div>
       </div>
     </div>
   </main>
+  <script src="store.js?v=3"></script>
 </body>
 
 </html>

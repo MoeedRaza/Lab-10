@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <title>Orders | Lootify</title>
+</head>
+
+<body>
+  <nav class="site-navbar">
+    <div class="container nav-shell">
+      <a class="navbar-brand" href="index.html"><span class="brand-mark">L</span>LOOT<span
+          class="brand-accent">IFY</span></a>
+      <div class="nav-links">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="products.html">Marketplace</a>
+        <a class="nav-link" href="index.html#reviews">Reviews</a>
+        <a class="nav-link" href="cart.html">Cart</a>
+        <a class="nav-link active" href="orders.html" aria-current="page">Orders</a>
+        <a class="btn btn-darkline btn-sm ms-md-2" href="login.html">Login</a>
+        <a class="btn btn-accent btn-sm ms-1" href="signup.html">Sign Up</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="page-header">
+    <div class="container">
+      <h1>Order History</h1>
+    </div>
+  </header>
+  <main class="section-block">
+    <div class="container">
+      <p id="order-status" class="section-copy" role="status">Loading your orders…</p>
+      <div id="orders-list" class="row g-4"></div>
+    </div>
+  </main>
+
+  <script src="store.js?v=3"></script>
+  <script>
+    const orderStatus = document.querySelector('#order-status');
+    const ordersList = document.querySelector('#orders-list');
+
+    function orderCard(order) {
+      const column = document.createElement('div');
+      column.className = 'col-lg-6';
+      const card = document.createElement('article');
+      card.className = 'summary-card h-100';
+      const title = document.createElement('h2');
+      title.className = 'summary-title h5';
+      title.textContent = `Order #${order.orderNumber}`;
+      const details = document.createElement('p');
+      details.className = 'section-copy';
+      details.textContent = `${order.status} · ${new Date(order.createdAt).toLocaleDateString()}`;
+      const items = document.createElement('ul');
+      for (const item of order.items) {
+        const line = document.createElement('li');
+        line.textContent = `${item.name} × ${item.quantity}`;
+        items.append(line);
+      }
+      const total = document.createElement('p');
+      total.className = 'summary-total mb-0';
+      total.textContent = `Total ${formatPrice(order.total)}`;
+      card.append(title, details, items, total);
+      column.append(card);
+      return column;
+    }
+
+    async function loadOrders() {
+      ordersList.replaceChildren();
+      orderStatus.textContent = 'Loading your orders…';
+      try {
+        const orders = await storeRequest('/orders');
+        ordersList.replaceChildren(...orders.map(orderCard));
+        orderStatus.textContent = orders.length ? '' : 'You have no orders in this session.';
+      } catch {
+        orderStatus.textContent = 'Could not load your orders. Refresh to try again.';
+      }
+    }
+
+    loadOrders();
+    window.addEventListener('pageshow', event => { if (event.persisted) loadOrders(); });
+  </script>
+</body>
+
+</html>

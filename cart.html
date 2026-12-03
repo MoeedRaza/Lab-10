@@ -54,7 +54,7 @@
             </div>
             <div class="d-flex justify-content-between flex-wrap gap-3 p-4 border-top"
               style="border-color:var(--line)!important"><a class="btn btn-darkline" href="products.html">Continue
-                Shopping</a><button class="btn btn-darkline" type="button">Update Cart</button></div>
+                Shopping</a></div>
           </div>
         </div>
         <div class="col-lg-4">
@@ -63,27 +63,87 @@
             <div class="summary-row"><span>Subtotal</span><strong id="cart-subtotal">PKR 0</strong></div>
             <div class="summary-row"><span>Service fee</span><strong id="cart-fee">PKR 0</strong></div>
             <div class="summary-row summary-total"><span>Total</span><strong id="cart-total">PKR 0</strong></div><a
-              href="checkout.html" class="btn btn-accent w-100 mt-3">Proceed to Checkout</a>
+              href="checkout.html" class="btn btn-accent w-100 mt-3" id="checkout-link" hidden>Proceed to Checkout</a>
           </div>
         </div>
       </div>
     </div>
   </main>
-  <script src="store.js"></script>
+  <script src="store.js?v=3"></script>
   <script>
-    storeRequest('/cart').then((items) => {
-      const body = document.querySelector('#cart-items');
-      if (!items.length) {
-        body.innerHTML = '<tr><td colspan="5" class="p-4 text-center">Your cart is empty. Browse the marketplace to add products.</td></tr>';
-        return;
+    const cartBody = document.querySelector('#cart-items');
+
+    async function saveCartItem(item, quantity) {
+      const controls = cartBody.querySelectorAll('input, button');
+      controls.forEach(control => { control.disabled = true; });
+      try {
+        const items = await storeRequest(`/cart/${item.productId}`, quantity === null
+          ? { method: 'DELETE' }
+          : { method: 'PUT', body: JSON.stringify({ quantity }) });
+        renderCart(items);
+      } catch (error) {
+        showStoreMessage(error.status ? error.message : 'Could not update your cart.', true);
+        controls.forEach(control => { control.disabled = false; });
+        if (quantity !== null) {
+          cartBody.querySelector(`#quantity-${item.productId}`).value = item.quantity;
+        }
       }
-      body.innerHTML = items.map((item) => `<tr><td class="ps-4"><strong>${item.name}</strong><div class="section-copy small">${item.game}</div></td><td>PKR ${item.price.toLocaleString()}</td><td>${item.quantity}</td><td><strong>PKR ${item.total.toLocaleString()}</strong></td><td></td></tr>`).join('');
+    }
+
+    function renderCart(items) {
+      cartBody.replaceChildren();
+      if (items.length === 0) {
+        const cell = cartBody.insertRow().insertCell();
+        cell.colSpan = 5;
+        cell.className = 'p-4 text-center';
+        cell.textContent = 'Your cart is empty. Browse the marketplace to add products.';
+      }
+      for (const item of items) {
+        const row = cartBody.insertRow();
+        const product = row.insertCell();
+        product.className = 'ps-4';
+        const name = document.createElement('strong');
+        name.textContent = item.name;
+        const game = document.createElement('div');
+        game.className = 'section-copy small';
+        game.textContent = item.game;
+        product.append(name, game);
+        row.insertCell().textContent = formatPrice(item.price);
+
+        const quantity = document.createElement('input');
+        quantity.id = `quantity-${item.productId}`;
+        quantity.className = 'form-control form-control-sm';
+        quantity.style.width = '6rem';
+        quantity.type = 'number';
+        quantity.min = '1';
+        quantity.max = '2147483647';
+        quantity.required = true;
+        quantity.value = item.quantity;
+        quantity.setAttribute('aria-label', `Quantity for ${item.name}`);
+        quantity.addEventListener('change', () => {
+          if (quantity.reportValidity()) saveCartItem(item, quantity.valueAsNumber);
+        });
+        row.insertCell().append(quantity);
+        row.insertCell().textContent = formatPrice(item.total);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn-darkline btn-sm';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${item.name}`);
+        remove.addEventListener('click', () => saveCartItem(item, null));
+        row.insertCell().append(remove);
+      }
       const subtotal = items.reduce((sum, item) => sum + item.total, 0);
-      const fee = 100;
-      document.querySelector('#cart-subtotal').textContent = `PKR ${subtotal.toLocaleString()}`;
-      document.querySelector('#cart-fee').textContent = `PKR ${fee.toLocaleString()}`;
-      document.querySelector('#cart-total').textContent = `PKR ${(subtotal + fee).toLocaleString()}`;
-    }).catch(() => showStoreMessage('Start the backend to view your cart.', true));
+      const fee = items.length ? 100 : 0;
+      document.querySelector('#cart-subtotal').textContent = formatPrice(subtotal);
+      document.querySelector('#cart-fee').textContent = formatPrice(fee);
+      document.querySelector('#cart-total').textContent = formatPrice(subtotal + fee);
+      document.querySelector('#checkout-link').hidden = items.length === 0;
+    }
+
+    storeRequest('/cart').then(renderCart)
+      .catch(() => showStoreMessage('Could not load your cart.', true));
   </script>
 </body>
 
