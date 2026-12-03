@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <title>Valorant Points | Lootify</title>
+</head>
+
+<body>
+
+  <nav class="site-navbar">
+    <div class="container nav-shell">
+      <a class="navbar-brand" href="index.html"><span class="brand-mark">L</span>LOOT<span
+          class="brand-accent">IFY</span></a>
+      <div class="nav-links">
+        <a class="nav-link " href="index.html">Home</a>
+        <a class="nav-link active" href="products.html">Marketplace</a>
+        <a class="nav-link " href="index.html#reviews">Reviews</a>
+        <a class="nav-link " href="cart.html">Cart</a>
+        <a class="btn btn-darkline btn-sm ms-md-2" href="login.html">Login</a>
+        <a class="btn btn-accent btn-sm ms-1" href="signup.html">Sign Up</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="product-detail">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <div class="product-visual"><img id="detail-image" class="game-logo" src="https://cdn.simpleicons.org/valorant/ffffff"
+              alt="Valorant logo"></div>
+        </div>
+        <div class="col-lg-6">
+          <div class="section-label mb-2">VALORANT · DIGITAL CURRENCY</div>
+          <div class="product-info">
+            <h1 id="detail-name">2,050 Valorant Points</h1>
+            <p id="detail-description" class="section-copy">A digital package from the Lootify marketplace.</p>
+            <div id="detail-price" class="product-price">PKR 5,490</div>
+            <div class="product-meta">
+              <div class="product-meta-row"><span>Game</span><strong id="detail-game">Valorant</strong></div>
+              <div class="product-meta-row"><span>Category</span><strong id="detail-category">FPS</strong></div>
+              <div class="product-meta-row"><span>Package</span><strong id="detail-package">2,050 Valorant Points</strong></div>
+              <div class="product-meta-row"><span>Type</span><strong>Digital</strong></div>
+            </div>
+            <form id="product-form">
+              <div class="mb-3"><label class="form-label">Selected package</label><div id="selected-package" class="form-control">2,050 Valorant Points</div></div>
+              <div class="mb-4"><label class="form-label" for="product-quantity">Quantity</label><input id="product-quantity" type="number" min="1" max="10" required
+                  value="1" class="form-control"></div>
+              <button class="btn btn-accent w-100" type="submit">Add to Cart · PKR 5,490</button>
+            </form>
+            <div class="security-note mt-4">Cart items are kept by the local store API until the backend is restarted.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="store.js"></script>
+  <script>
+    const productId = Number(new URLSearchParams(window.location.search).get('id') || 1);
+    const productImages = {
+      1: 'https://cdn.simpleicons.org/valorant/ffffff', 2: 'COD.png', 3: 'Apex.png',
+      4: 'https://static.cdnlogo.com/logos/r/38/rainbow-six-siege.svg',
+      5: 'Fortnite.jpg', 6: 'https://static.cdnlogo.com/logos/o/60/overwatch.svg',
+      7: 'CS2.jpg', 8: 'LeagueofLegends.jpg', 9: 'Dota2.jpg',
+      10: 'RocketLeague.webp', 11: 'FC26.jpg',
+    };
+
+    storeRequest(`/products/${productId}`).then((product) => {
+      document.title = `${product.name} | Lootify`;
+      document.querySelector('#detail-name').textContent = product.name;
+      document.querySelector('#detail-description').textContent = `${product.game} digital currency package.`;
+      document.querySelector('#detail-price').textContent = `PKR ${product.price.toLocaleString()}`;
+      document.querySelector('#detail-game').textContent = product.game;
+      document.querySelector('#detail-category').textContent = product.category;
+      document.querySelector('#detail-package').textContent = product.name;
+      document.querySelector('#selected-package').textContent = product.name;
+      document.querySelector('main .section-label').textContent = `${product.game} - DIGITAL CURRENCY`;
+      document.querySelector('#product-form button[type="submit"]').textContent = `Add to Cart - PKR ${product.price.toLocaleString()}`;
+      const image = document.querySelector('#detail-image');
+      image.src = productImages[product.id] || 'Apex.png';
+      image.alt = `${product.game} logo`;
+      document.querySelector('#product-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const quantity = Number(document.querySelector('#product-quantity').value);
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+          showStoreMessage('Choose a quantity from 1 to 10.', true);
+          return;
+        }
+        try {
+          await storeRequest('/cart', { method: 'POST', body: JSON.stringify({ productId: product.id, quantity }) });
+          showStoreMessage(`${product.name} added to cart.`);
+        } catch (error) {
+          showStoreMessage('Could not add this product. Check that the backend is running.', true);
+        }
+      });
+    }).catch(() => showStoreMessage('Could not load this product. Start the backend and check the product link.', true));
+  </script>
+</body>
+
+</html>

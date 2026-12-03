@@ -1,0 +1,12 @@
+node_modules/
+backend/dist/
+backend/dotnet/bin/
+backend/dotnet/obj/
+.dotnet-sdk/
+.dotnet-install.ps1
+.dotnet-cli-home/
+.dotnet-appdata/
+.nuget-packages/
+.env
+backend/data/store.json
+*.log
